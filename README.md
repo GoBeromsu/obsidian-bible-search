@@ -24,7 +24,7 @@ Settings: Korean and English version, format template, callout type, show verse 
 
 ## Installation
 
-This plugin is not in the Community plugins directory because of copyright concerns with Bible text.
+**Community plugins**: in Obsidian, open Settings → Community plugins → Browse, search for "Multilingual Bible Search", then install and enable it.
 
 **Manual**: download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/GoBeromsu/obsidian-bible-search/releases/latest) into `<vault>/<configDir>/plugins/multilingual-bible-search/`, then enable the plugin. `<configDir>` is your vault's configuration folder (`.obsidian` by default).
 
