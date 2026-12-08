@@ -31,6 +31,19 @@ describe('bible-search-suggestions', () => {
     expect(matchBooks('Jhn')).toEqual(expect.arrayContaining([JOHN]))
   })
 
+  it('lets multi-word English phrases fall through to text search', () => {
+    expect(matchBooks('go on')).toEqual([])
+    expect(matchBooks('son of man')).toEqual([])
+    expect(matchBooks('for god so loved the world')).toEqual([])
+  })
+
+  it('still matches multi-word book names typed as a prefix', () => {
+    expect(matchBooks('song of').map(b => b.en)).toEqual(['Song of Solomon'])
+    expect(matchBooks('1 john').map(b => b.en)).toEqual(['1 John'])
+    expect(matchBooks('1 jn').map(b => b.en)).toEqual(['1 John'])
+    expect(matchBooks('2 kings').map(b => b.en)).toEqual(['2 Kings'])
+  })
+
   it('builds chapter suggestions from prefix filters', () => {
     const suggestions = buildChapterSuggestions(JOHN, '1')
     expect(suggestions[0]).toEqual({ type: 'chapter', book: JOHN, chapter: 1 })

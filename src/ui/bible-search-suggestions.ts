@@ -19,8 +19,25 @@ function truncate(text: string, max: number): string {
   return text.length > max ? text.slice(0, max).trimEnd() + '…' : text
 }
 
+/**
+ * Multi-word Latin input ("for god so loved") is usually a phrase, so it only names a book word by word
+ * by prefix ("song of", "1 john"); a leading book number keeps the rest fuzzy ("1 jn").
+ */
+function matchesBookWords(query: string, book: BibleBookEntry): boolean {
+  const words = query.toLowerCase().split(/\s+/)
+  const name = book.en.toLowerCase().split(' ')
+  if (/^\d$/.test(words[0]!) && words[0] === name[0]) {
+    const rest = words.slice(1).join(' ')
+    return fuzzyMatch(rest, name.slice(1).join(' ')) || fuzzyMatch(rest, book.enAbbr.slice(1))
+  }
+  return words.length <= name.length && words.every((word, i) => name[i]!.startsWith(word))
+}
+
+const MULTI_WORD_LATIN = /^[\x20-\x7e]*\S\s+\S[\x20-\x7e]*$/
+
 export function matchBooks(query: string): BibleBookEntry[] {
   if (!query) return BIBLE_BOOKS
+  if (MULTI_WORD_LATIN.test(query.trim())) return BIBLE_BOOKS.filter(b => matchesBookWords(query.trim(), b))
   return BIBLE_BOOKS.filter(
     b =>
       fuzzyMatch(query, b.ko) ||

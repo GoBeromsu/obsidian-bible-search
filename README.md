@@ -18,7 +18,7 @@ Search Korean/English Bible verses and insert with configurable template format.
 3. Type a reference such as `John 3:16` or `요한복음 3:16-18`.
 4. Select the verse to insert it using your template.
 
-Type words from a verse (e.g. 태초에 말씀이) when no book matches; the plugin downloads the 개역한글 (KRV) or KJV/ESV text from bolls.life once per session and searches it fuzzily, tolerating typos and missing spaces.
+Type words from a verse (e.g. 태초에 말씀이, for god so loved the world) when no book matches; the plugin downloads the 개역한글 (KRV) or KJV/ESV text from bolls.life once per session and searches it fuzzily. Korean tolerates typos and missing spaces; English matches whole words in any order, word prefixes and small typos.
 
 Settings: Korean and English version, format template, callout type, show verse numbers, append source line, and cache on or off.
 
