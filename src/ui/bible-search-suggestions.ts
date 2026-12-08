@@ -1,4 +1,5 @@
 import { BibleBookEntry, BIBLE_BOOKS } from '../domain/book-map'
+import { VerseHit } from '../domain/verse-search'
 import { VerseData } from '../types/index'
 import { BibleSuggestion } from './bible-suggestion'
 
@@ -123,6 +124,28 @@ export function buildVerseSuggestions(
     }))
 }
 
+export function buildHitSuggestions(hits: VerseHit[]): BibleSuggestion[] {
+  const items: BibleSuggestion[] = []
+  for (const hit of hits) {
+    const book = BIBLE_BOOKS.find(b => b.nr === hit.book)
+    if (!book) continue
+    items.push({ type: 'hit', book, chapter: hit.chapter, verse: hit.verse, text: truncate(hit.text, PREVIEW_MAX_LEN) })
+  }
+  return items
+}
+
+export function noVerseMatchText(query: string): string {
+  return `'${query}'와 비슷한 구절이 없습니다`
+}
+
+export function verseIndexLoadingText(): string {
+  return '본문 검색 준비 중 (세션마다 처음 한 번)'
+}
+
+export function verseIndexFailedText(): string {
+  return '본문 검색을 불러오지 못했습니다. 연결을 확인하고 다시 입력하세요'
+}
+
 export function renderBibleSuggestion(
   item: BibleSuggestion,
   el: HTMLElement,
@@ -144,6 +167,13 @@ export function renderBibleSuggestion(
     row.createSpan({ text: `${item.verse}절`, cls: 'bible-search-verse-nr' })
     row.appendText(item.text)
     if (isFirst) el.createSpan( { text: 'Enter to insert', cls: 'bible-search-hint' })
+    return
+  }
+  if (item.type === 'hit') {
+    const row = el.createSpan({ cls: 'bible-search-verse' })
+    row.createSpan({ text: `${item.book.ko} ${item.chapter}:${item.verse}`, cls: 'bible-search-verse-nr' })
+    row.appendText(item.text)
+    if (isFirst) el.createSpan({ text: 'Enter to insert', cls: 'bible-search-hint' })
     return
   }
   const label = item.verseStart === item.verseEnd ? `${item.verseStart}` : `${item.verseStart}-${item.verseEnd}`

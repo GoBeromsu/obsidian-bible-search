@@ -11,6 +11,8 @@ import {
   noBookText,
   loadingText,
   loadFailedText,
+  buildHitSuggestions,
+  noVerseMatchText,
 } from '../src/ui/bible-search-suggestions'
 
 const JOHN = BIBLE_BOOKS.find(book => book.ko === '요한복음')!
@@ -87,5 +89,19 @@ describe('bible-search-suggestions', () => {
     expect(loadingText(JOHN, 3)).toBe('요한복음 3장 불러오는 중')
     expect(loadingText(BIBLE_BOOKS[18]!, 23)).toBe('시편 23편 불러오는 중')
     expect(loadFailedText(JOHN, 3)).toBe('요한복음 3장을 불러오지 못했습니다. 연결을 확인하고 다시 입력하세요')
+  })
+})
+
+describe('text-search hits', () => {
+  it('maps hits to suggestions with their book, dropping unknown books', () => {
+    const items = buildHitSuggestions([
+      { book: 43, chapter: 1, verse: 1, text: '태초에 말씀이 계시니라', score: 2 },
+      { book: 99, chapter: 1, verse: 1, text: 'nope', score: 1 },
+    ])
+    expect(items).toEqual([{ type: 'hit', book: JOHN, chapter: 1, verse: 1, text: '태초에 말씀이 계시니라' }])
+  })
+
+  it('says when no verse is close enough', () => {
+    expect(noVerseMatchText('qwerty')).toBe("'qwerty'와 비슷한 구절이 없습니다")
   })
 })

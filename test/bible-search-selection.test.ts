@@ -48,3 +48,19 @@ describe('bible-search-selection', () => {
     ).toMatchObject({ chapter: 1, verseStart: 2, verseEnd: 4, bookEn: 'Genesis' })
   })
 })
+
+
+describe('hit selection', () => {
+  const john = BIBLE_BOOKS.find(b => b.nr === 43)!
+  const hit = { type: 'hit' as const, book: john, chapter: 1, verse: 1, text: '태초에' }
+
+  it('inserts a hit directly instead of filling the input', () => {
+    expect(getInputValueForSuggestion(hit)).toBeNull()
+  })
+
+  it('turns a hit into a one-verse reference', () => {
+    expect(buildParsedReference(hit)).toEqual({
+      bookNr: 43, bookKo: john.ko, bookEn: john.en, chapter: 1, verseStart: 1, verseEnd: 1,
+    })
+  })
+})
