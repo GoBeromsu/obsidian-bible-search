@@ -18,6 +18,8 @@ Search Korean/English Bible verses and insert with configurable template format.
 3. Type a reference such as `John 3:16` or `요한복음 3:16-18`.
 4. Select the verse to insert it using your template.
 
+Type words from a verse (e.g. 태초에 말씀이) when no book matches; the plugin downloads the 개역한글 (KRV) or KJV/ESV text from bolls.life once per session and searches it fuzzily, tolerating typos and missing spaces.
+
 Settings: Korean and English version, format template, callout type, show verse numbers, append source line, and cache on or off.
 
 ## Installation
@@ -37,9 +39,10 @@ Verse text is fetched on demand from two public sites:
 | 개역개정 (GAE), 개역한글 (KRV), 새번역 (NIR) | `www.bskorea.or.kr` (Korean Bible Society) |
 | ESV, KJV | `bolls.life` |
 
-- **What is sent**: the version, book and chapter. Nothing from your notes is ever sent. No analytics or telemetry.
-- **When**: only on a user action. Picking a chapter fetches that one chapter; inserting a passage may fetch the same chapter in up to two more versions when your template uses `{versesKo}` or `{versesEn}`. Nothing is prefetched or downloaded in bulk.
+- **What is sent**: the version, book and chapter. Nothing from your notes is ever sent, and text-search words are matched locally, never sent. No analytics or telemetry.
+- **When**: only on a user action. Picking a chapter fetches that one chapter; inserting a passage may fetch the same chapter in up to two more versions when your template uses `{versesKo}` or `{versesEn}`. The one bulk download is the text search index: the first phrase search in a session downloads one whole translation (KRV for Korean words, ESV or KJV for English, ~11 MB) from `bolls.life`. Nothing is prefetched.
 - **Caching**: fetched chapters live in memory only, at most 20 chapters for 30 minutes, and are dropped when Obsidian closes or the cache is turned off. Verse text is never written to disk.
+- **Text search index**: held in memory only, rebuilt each session (~11 MB download), never written to disk.
 - **Rights**: KJV is public domain. ESV is © Crossway; 개역개정, 개역한글 and 새번역 are © 대한성서공회. Inserted passages end with a source line crediting the translation and site; turn it off with **Append source line**.
 
 ## Development
