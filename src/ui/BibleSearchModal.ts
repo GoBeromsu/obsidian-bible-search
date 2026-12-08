@@ -3,20 +3,26 @@ import { BibleSuggestion } from './bible-suggestion'
 import {
   autoAdvanceChapter,
   buildChapterSuggestions,
+  buildHitSuggestions,
   buildRangeSuggestion,
   buildVerseSuggestions,
   loadFailedText,
   loadingText,
   matchBooks,
   noBookText,
+  noVerseMatchText,
   outOfRangeText,
   renderBibleSuggestion,
+  verseIndexFailedText,
+  verseIndexLoadingText,
 } from './bible-search-suggestions'
 import { parseModalInput } from './parse-modal-input'
 import { buildParsedReference, getInputValueForSuggestion } from './bible-search-selection'
 import { formatVerses, ExtraVerses } from '../utils/formatter'
 import { fetchChapterVerses } from './fetch-chapter-verses'
 import { VerseCache } from '../domain/verse-cache'
+import { indexVersionFor, isTextQuery } from '../domain/verse-search'
+import { VerseSearchLoader } from './verse-search-loader'
 import { ParsedReference, VerseData } from '../types/index'
 import { BibleSearchSettings } from '../domain/settings'
 import { detectRequiredFetches } from '../utils/resolve-template'
@@ -25,7 +31,7 @@ import { PluginNotices } from './plugin-notices'
 import { VERSION_SOURCES, appendSourceLine, sourceCredit } from '../domain/attribution'
 
 const PLACEHOLDER = {
-  book: 'Type book name (e.g. 요, Genesis, 창세기)',
+  book: 'Type a book or words (e.g. 요 3:16, 태초에 말씀이)',
   chapter: 'Select chapter (e.g. 3)',
   verse: 'Select verse or type range (e.g. 16, 1-3)',
 } as const
@@ -46,6 +52,7 @@ export class BibleSearchModal extends SuggestModal<BibleSuggestion> {
     settings: BibleSearchSettings,
     cache: VerseCache,
     notices: PluginNotices,
+    private readonly verseSearch: VerseSearchLoader,
   ) {
     super(app)
     this.editor = editor
@@ -68,6 +75,39 @@ export class BibleSearchModal extends SuggestModal<BibleSuggestion> {
     this.setPlaceholder(PLACEHOLDER[mode])
   }
 
+  /** Shows `text` as the empty state if the wait outlasts 150 ms; returns the cleanup. */
+  private showLoadingAfter(query: string, text: string): () => void {
+    this.emptyStateText = text
+    this.modalEl.addClass('bible-search-is-loading')
+    // The auto-advance path renders this query's [] right away; the timer swaps out a stale list.
+    const timer = window.setTimeout(() => {
+      if (this.lastQuery !== query) return
+      this.resultContainerEl.empty()
+      this.resultContainerEl.createDiv({ cls: 'suggestion-empty', text: this.emptyStateText })
+    }, 150)
+    return () => {
+      window.clearTimeout(timer)
+      if (this.lastQuery === query) this.modalEl.removeClass('bible-search-is-loading')
+    }
+  }
+
+  /** No book matches, so the input is a phrase from the verse itself. */
+  private async searchText(query: string, phrase: string): Promise<BibleSuggestion[]> {
+    const stopLoading = this.showLoadingAfter(query, verseIndexLoadingText())
+    try {
+      const index = await this.verseSearch.load(indexVersionFor(phrase, this.settings.englishVersion))
+      const items = buildHitSuggestions(index.search(phrase))
+      if (items.length === 0 && this.lastQuery === query) this.emptyStateText = noVerseMatchText(phrase)
+      return items
+    } catch (err) {
+      console.error('Failed to load verse search index', err)
+      if (this.lastQuery === query) this.emptyStateText = verseIndexFailedText()
+      return []
+    } finally {
+      stopLoading()
+    }
+  }
+
   async getSuggestions(query: string): Promise<BibleSuggestion[]> {
     this.renderCount = 0
     const prevQuery = this.lastQuery
@@ -79,8 +119,11 @@ export class BibleSearchModal extends SuggestModal<BibleSuggestion> {
     if (state.mode === 'book') {
       this.updatePlaceholder('book')
       const books = matchBooks(state.query)
-      if (books.length === 0) this.emptyStateText = noBookText(state.query)
-      return books.map(book => ({ type: 'book' as const, book }))
+      if (books.length > 0 || !isTextQuery(state.query)) {
+        if (books.length === 0) this.emptyStateText = noBookText(state.query)
+        return books.map(book => ({ type: 'book' as const, book }))
+      }
+      return this.searchText(query, state.query)
     }
 
     if (state.mode === 'chapter') {
@@ -112,14 +155,7 @@ export class BibleSearchModal extends SuggestModal<BibleSuggestion> {
     if (this.chapterCache?.key === cacheKey) {
       verses = this.chapterCache.verses
     } else {
-      // The auto-advance path renders this query's [] right away; the timer swaps out a stale list.
-      this.emptyStateText = loadingText(book, chapter)
-      this.modalEl.addClass('bible-search-is-loading')
-      const loadingTimer = window.setTimeout(() => {
-        if (this.lastQuery !== query) return
-        this.resultContainerEl.empty()
-        this.resultContainerEl.createDiv({ cls: 'suggestion-empty', text: this.emptyStateText })
-      }, 150)
+      const stopLoading = this.showLoadingAfter(query, loadingText(book, chapter))
       try {
         verses = await fetchChapterVerses(
           this.settings.defaultVersion, book.nr, chapter,
@@ -130,8 +166,7 @@ export class BibleSearchModal extends SuggestModal<BibleSuggestion> {
         if (this.lastQuery === query) this.emptyStateText = loadFailedText(book, chapter)
         return []
       } finally {
-        window.clearTimeout(loadingTimer)
-        if (this.lastQuery === query) this.modalEl.removeClass('bible-search-is-loading')
+        stopLoading()
       }
 
       this.chapterCache = { key: cacheKey, verses }

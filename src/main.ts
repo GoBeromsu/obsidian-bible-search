@@ -2,6 +2,7 @@ import { Editor, Notice, Plugin } from 'obsidian'
 import { BibleSearchSettings, DEFAULT_FORMAT_TEMPLATE, DEFAULT_SETTINGS, migrateLegacyTemplate } from './domain/settings'
 import { BibleSearchModal } from './ui/BibleSearchModal'
 import { BibleSettingsTab } from './ui/BibleSettingsTab'
+import { VerseSearchLoader } from './ui/verse-search-loader'
 import { VerseCache } from './domain/verse-cache'
 import { PluginLogger } from './ui/plugin-logger'
 import { PluginNotices } from './ui/plugin-notices'
@@ -46,6 +47,7 @@ const NOTICE_CATALOG: NoticeCatalog = {
 export default class BibleSearchPlugin extends Plugin {
   settings!: BibleSearchSettings
   cache!: VerseCache
+  private readonly verseSearch = new VerseSearchLoader()
   notices!: PluginNotices
 
   async onload(): Promise<void> {
@@ -58,7 +60,7 @@ export default class BibleSearchPlugin extends Plugin {
       name: 'Search verse',
       icon: 'book-open',
       editorCallback: (editor: Editor) => {
-        new BibleSearchModal(this.app, editor, this.settings, this.cache, this.notices).open()
+        new BibleSearchModal(this.app, editor, this.settings, this.cache, this.notices, this.verseSearch).open()
       },
     })
 
@@ -67,6 +69,7 @@ export default class BibleSearchPlugin extends Plugin {
 
   onunload(): void {
     this.notices?.unload()
+    this.verseSearch.clear()
   }
 
   async loadSettings(): Promise<void> {

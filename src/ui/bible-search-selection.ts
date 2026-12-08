@@ -16,7 +16,7 @@ export function getInputValueForSuggestion(value: BibleSuggestion): string | nul
 }
 
 export function buildParsedReference(item: Exclude<BibleSuggestion, { type: 'book' | 'chapter' }>): ParsedReference {
-  if (item.type === 'verse') {
+  if (item.type === 'verse' || item.type === 'hit') {
     return {
       bookNr: item.book.nr,
       bookKo: item.book.ko,

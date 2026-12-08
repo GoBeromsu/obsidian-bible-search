@@ -1,4 +1,6 @@
 import { requestUrl } from 'obsidian'
+
+import { stripBollsTags } from '../../domain/verse-search'
 import { BibleSource, VerseData } from '../../types/index'
 import { resilientFetch, FetchFn } from '../../utils/resilient-fetch'
 
@@ -29,12 +31,4 @@ export function parseBollsResponse(
     verse: entry.verse,
     text: stripBollsTags(entry.text),
   }))
-}
-
-export function stripBollsTags(text: string): string {
-  return text
-    .replace(/<S>\d+<\/S>/g, '')
-    .replace(/<sup>.*?<\/sup>/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
 }
